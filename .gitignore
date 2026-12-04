@@ -1,4 +1,5 @@
 # custom
+customGameIDs.json
 config.json
 steam-cookies.txt
 cookies.txt
@@ -6,6 +7,8 @@ Development/
 data/
 BrowserTest/
 result
+games.txt
+icons.txt
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
