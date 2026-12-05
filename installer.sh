@@ -1,101 +1,125 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-echo "This script is for Linux and macOS, and it's still in testing phases. If you encounter any bugs, please open an issue."
-read -p "Press the enter key to continue..."
-echo ""
-
-# Check if script is running as root
-if [ `whoami` == "root" ]; then
-   echo "This script cannot be run as root. Please run as a regular user"
-   exit 1
+# Prevent running as root
+if [ "$(id -u)" -eq 0 ]; then
+  echo "Error: Do not run this script as root. Run it as your regular user."
+  exit 1
 fi
 
-# Check if config.json file exists
-if [ ! -f "config.json" ]; then
-   echo "Error: config.json file not found. Please make sure it exists in the current directory"
-   echo "files in current directory:"
-   ls
-   exit 1
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ ! -f "$SCRIPT_DIR/main.py" ]; then
+  echo "Error: main.py not found in $SCRIPT_DIR"
+  exit 1
 fi
 
-# Create necessary files if they don't exist
-for file in games.txt icons.txt customGameIDs.json; do
-  if [ ! -e "$(pwd)/$file" ]; then
-    echo "creating $file"
-    [ "$file" == "customGameIDs.json" ] && echo "{}" > "$(pwd)/$file" || touch "$(pwd)/$file"
+if [ ! -f "$SCRIPT_DIR/config.json" ]; then
+  echo "Error: config.json not found in $SCRIPT_DIR"
+  echo "Copy exampleconfig.json to config.json, fill in your settings, then re-run this script."
+  exit 1
+fi
+
+# Ensure data directory and expected files exist
+mkdir -p "$SCRIPT_DIR/data"
+for file in games.txt icons.txt customGameIDs.json meta.json; do
+  if [ ! -e "$SCRIPT_DIR/data/$file" ]; then
+    echo "Creating data/$file"
+    case "$file" in
+      customGameIDs.json) echo "{}" > "$SCRIPT_DIR/data/$file" ;;
+      meta.json) echo '{"structure-version": "1"}' > "$SCRIPT_DIR/data/$file" ;;
+      *) touch "$SCRIPT_DIR/data/$file" ;;
+    esac
   fi
 done
 
-echo "Setting up virtual environment"
-mkdir venv
-cd venv
-python3 -m venv .
-./bin/python -m pip install --upgrade pip wheel
-./bin/python -m pip install -r ../requirements.txt
-cd ..
-
-echo ""
-echo "Testing if the script works"
-echo ""
-
-# Run the Python script in the background
-./venv/bin/python ./main.py &
-# Get the background process's PID
-PYTHON_PID=$!
-# Sleep for 2.5 seconds
-sleep 2.5
-# Kill the background process
-kill $PYTHON_PID
-
-echo "Test might've worked, did it spit out any errors?"
-echo "Commands executed."
-
-# Create a shell script wrapper for macOS
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  echo '#!/bin/bash' > steam-presence
-  echo "DIR=\"\$( cd \"\$( dirname \"\${BASH_SOURCE[0]}\" )\" && pwd )\"" >> steam-presence
-  echo "exec \"\$DIR/venv/bin/python\" \"\$DIR/main.py\"" >> steam-presence
-  chmod +x steam-presence
+echo "Setting up virtual environment in $SCRIPT_DIR/venv..."
+if [ ! -d "$SCRIPT_DIR/venv" ]; then
+  python3 -m venv "$SCRIPT_DIR/venv"
 fi
 
-# Detect OS and perform OS-specific tasks
+"$SCRIPT_DIR/venv/bin/python" -m pip install --upgrade pip wheel
+if [ -f "$SCRIPT_DIR/requirements.txt" ]; then
+  "$SCRIPT_DIR/venv/bin/python" -m pip install -r "$SCRIPT_DIR/requirements.txt"
+fi
+"$SCRIPT_DIR/venv/bin/python" -m pip install --upgrade "pypresence>=4.6.0"
+
 if [[ "$OSTYPE" == "linux-gnu"* || "$OSTYPE" == "linux" ]]; then
-  echo "Setting up service file for Linux"
-  mkdir -p "$HOME/.config/systemd/user"
-  sed -e "s~steam-presence/bin/python~steam-presence/venv/bin/python~g" -e "s~/home/deck/steam-presence~$PWD~g" "$PWD/steam-presence.service" > $HOME/.config/systemd/user/steam-presence.service
-  echo "Starting service"
+  echo "Configuring systemd user service for Linux..."
+  SERVICE_DIR="$HOME/.config/systemd/user"
+  SERVICE_FILE="$SERVICE_DIR/steam-presence.service"
+  mkdir -p "$SERVICE_DIR"
+
+  cat > "$SERVICE_FILE" <<EOF
+[Unit]
+Description=Discord rich presence from Steam on Linux
+Documentation=https://github.com/itachi1621/steam-presence
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=${SCRIPT_DIR}
+ExecStart=${SCRIPT_DIR}/venv/bin/python -u ${SCRIPT_DIR}/main.py
+Nice=19
+NoNewPrivileges=true
+SuccessExitStatus=130 143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+EOF
+
   systemctl --user daemon-reload
-  systemctl --user --now enable "steam-presence.service"
+  systemctl --user enable --now steam-presence.service
+  systemctl --user restart steam-presence.service
+
+  echo "Service installed and started. Check logs with:"
+  echo "  journalctl --user -u steam-presence.service -n 25 -f"
+
 elif [[ "$OSTYPE" == "darwin"* ]]; then
-  echo "Setting up launchd plist file for macOS"
-  PLIST="$HOME/Library/LaunchAgents/com.github.justtemmie.steam-presence.plist"
-  cat <<EOL > $PLIST
+  echo "Configuring launchd agent for macOS..."
+  PLIST_DIR="$HOME/Library/LaunchAgents"
+  PLIST="$PLIST_DIR/com.github.itachi1621.steam-presence.plist"
+  mkdir -p "$PLIST_DIR"
+
+  cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>Steam Presence</string>
+    <string>com.github.itachi1621.steam-presence</string>
+    <key>WorkingDirectory</key>
+    <string>${SCRIPT_DIR}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>$(pwd)/steam-presence</string>
+        <string>${SCRIPT_DIR}/venv/bin/python</string>
+        <string>-u</string>
+        <string>${SCRIPT_DIR}/main.py</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
     <key>StandardOutPath</key>
-    <string>$(pwd)/steam-presence.log</string>
+    <string>${SCRIPT_DIR}/steam-presence.log</string>
     <key>StandardErrorPath</key>
-    <string>$(pwd)/steam-presence-error.log</string>
+    <string>${SCRIPT_DIR}/steam-presence-error.log</string>
 </dict>
 </plist>
-EOL
-  echo "Starting service"
-  launchctl load $PLIST
+EOF
+
+  launchctl unload "$PLIST" 2>/dev/null || true
+  launchctl load "$PLIST"
+  echo "LaunchAgent installed and started."
+
 else
-  echo "Unsupported OS. This script is designed for Linux and macOS only."
+  echo "Unsupported OS ($OSTYPE). This installer supports Linux and macOS."
   exit 1
 fi
 
-echo "If you encountered any errors with this script, please create an issue on the GitHub page"
-echo ""
-echo "Script completed."
+echo "Done."

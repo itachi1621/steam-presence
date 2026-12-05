@@ -1,138 +1,166 @@
-![image](https://user-images.githubusercontent.com/47639983/212717243-8325d457-5eb3-4948-ab45-865a763445c3.png)
+<div align="center">
+
+![Steam Presence Banner](https://user-images.githubusercontent.com/47639983/212717243-8325d457-5eb3-4948-ab45-865a763445c3.png)
 
 # Steam Presence
 
-a simple script to fetch a Steam user's current game and related info, and display it as a Discord rich presence
+**Fetch your current Steam game, rich presence, reviews, and local apps — and display them as Discord Rich Presence.**
 
-![GitHub last commit (by committer)](https://img.shields.io/github/last-commit/justtemmie/steam-presence)
-![stars](https://img.shields.io/github/stars/justTemmie/steam-presence)
-![visitors](https://visitor-badge.laobi.icu/badge?page_id=justtemmie.steam-presence)
+*A maintained & enhanced fork of [JustTemmie/steam-presence](https://github.com/JustTemmie/steam-presence)*
 
-Made with ❤ by myself and our contributors
+<p>
+  <a href="https://github.com/itachi1621/steam-presence/commits/main">
+    <img src="https://img.shields.io/github/last-commit/itachi1621/steam-presence?style=for-the-badge&logo=github" alt="Last Commit" />
+  </a>
+  <a href="https://github.com/itachi1621/steam-presence/stargazers">
+    <img src="https://img.shields.io/github/stars/itachi1621/steam-presence?style=for-the-badge&logo=github" alt="GitHub Stars" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/itachi1621/steam-presence?style=for-the-badge" alt="License" />
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.8+" />
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-5865F2?style=for-the-badge" alt="Platforms" />
+</p>
 
-If you have any issues with the script and you can't solve it yourself, don't be ashamed to open an issue! I will typically get back to you within 0-1 days
+<p>
+  <a href="#-whats-new-in-this-fork">What's New</a> •
+  <a href="#-showcase">Showcase</a> •
+  <a href="#-how-it-works">How It Works</a> •
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#-configuration">Configuration</a> •
+  <a href="#-run-on-startup">Auto-Start</a> •
+  <a href="#-credits--license">Credits</a>
+</p>
 
+</div>
 
-### Showcase
+---
 
-![Playing BTD6 with the script running](readmeimages/example1.png)
+## ✨ What's New in This Fork
 
-playing "BTD6" with the script running, discord still finds some of the executables so it appears twice
+This fork builds on [JustTemmie/steam-presence](https://github.com/JustTemmie/steam-presence) with reliability, performance, and Discord API improvements:
 
-![Playing Snake vs Snake with the script running](readmeimages/example2.png)
+| Improvement | Details |
+| :--- | :--- |
+| 🏷️ **Real Game Titles on Fallback Games** | Uses `pypresence 4.6` (`name` & `status_display_type`) so unlisted or niche games display their **actual title** instead of a generic *"a game on steam"*. |
+| ⚡ **Discord API v10 & 12-Hour Local Cache** | Migrated to Discord's `v10` endpoints and caches Discord's detectable games list for 12 hours, matching by **Steam App ID (`third_party_skus`)** first and normalized titles/aliases second. |
+| 🔒 **Single Persistent HTTP/TLS Session** | Reuses a pooled `requests.Session` with automatic retries/backoff and clean recovery from stale connections or TLS errors (while isolating web-scraping cookies). |
+| 📂 **Smarter File Reading** | Tracks modification timestamps (`mtime`) so `config.json` and `data/customGameIDs.json` are only re-read from disk when they actually change. |
+| 🌍 **Localized Steam Store Pricing** | Supports `STEAM_STORE_REGION` (e.g. `us`, `gb`, `eu`, `ca`, `jp`) for the Steam store button, showing live discounts while ignoring `0%` discounts. |
+| 🔄 **Automatic Service Recovery** | Updated `steam-presence.service` and `installer.sh` with `Restart=on-failure` (`RestartSec=10`) so the background daemon recovers automatically after unexpected exits or RPC drops. |
 
-playing "Snake vs Snake" with the script running
+---
 
-this is pretty much the worst case scenario for the script as it's so niche
+## 🎯 Features
 
-* that fetching the game ID thru Discord isn't possible, so it ends up as "a game on steam"
-* and there's no art found in any public databases, so it just uses the cover art from steam, which sometimes ends up being a bit cropped
+- 🎮 **Steam → Discord Rich Presence** — Automatically syncs your active Steam game, elapsed playtime, and cover art to Discord.
+- 💬 **Steam Enhanced Rich Presence** — Pulls in-game status details from Steam (e.g., *"Battling out of Elysium"* in Hades or *"Browsing Menus"* in BTD6).
+- 🖼️ **High-Res Cover Art** — Supports [SteamGridDB](https://www.steamgriddb.com/) icons with local caching (`data/icons.txt`), Discord app icons, and Steam Store fallback artwork.
+- 💻 **Local Applications & Games** — Detects locally running programs/games (like Minecraft or browsers) via process scanning.
+- 🛒 **Store Button & Reviews** — Optionally displays Steam review scores and a clickable Steam Store button with localized pricing.
+- 🎛️ **Live Config Reloading & Filtering** — Edit `config.json` on the fly without restarting, plus full `BLACKLIST`, `WHITELIST`, custom icons, custom Discord App IDs, and game overwrite support.
+- 👥 **Multi-Account Support** — Monitor one or multiple Steam accounts in priority order.
 
-![Playing a local "game", known as calculator](readmeimages/example3.png)
+---
 
-playing a local game i've set up, in this case "calculator", it's not running thru steam, so it's not "a game on steam", but rather just "a game"
+## 📸 Showcase
 
-### Features
+| Steam Game Detection | Store Art Fallback | Local App Detection |
+| :---: | :---: | :---: |
+| ![Playing BTD6 with Steam Presence](readmeimages/example1.png) | ![Playing Snake vs Snake with Steam Presence](readmeimages/example2.png) | ![Playing a local app](readmeimages/example3.png) |
+| Playing *Bloons TD 6* with matched Discord game & cover art. | Niche titles fall back to Steam store art (and override the fallback title with `pypresence 4.6+`). | Tracking a locally running application outside of Steam. |
 
-* Set Discord Rich Presence based on information fetched from steam.
-* Supports locally running applications, both games and other programs.
-* Dynamic config file reloading.
-* Simple to set up the core functionality.
+<div align="center">
 
-if you want a more thorough list, look at some of the [features listed here](#setup)
+![Steam Enhanced Rich Presence Example](https://user-images.githubusercontent.com/47639983/237048939-d08c1b01-f85a-40d5-928e-df3e88116063.png)
 
-### Why??
-well, why did i make this? Discord already detects the games you're playing so isn't this just pointless??
+*Steam Enhanced Rich Presence in action (e.g. "Browsing Menus").*
 
-see, no.
+</div>
 
-Discord has severe limitations when it comes to Linux as most games running thru a compatability layer, and most of these displayed as pr-wrap or something similar.
+---
 
-in addition to this, there's the Steam Deck, a handheld linux game "console".
+## 🤔 How It Works
 
-having discord constantly run in the background is a terrible idea considering how that's gonna lose you at least half an hour of battery life, in addition to the previous issues with linux.
+Discord's built-in game detection often struggles on **Linux** (games running through Proton/Wine frequently appear as generic wrappers like `pr-wrap`), and keeping Discord running constantly on a **Steam Deck** drains battery life.
 
-so this script is a way of circumventing these issues by either having this run on something like a server 24/7, or setting this script to start on bootup on your gaming machine.
+**Steam Presence** solves this by querying the Steam Web API and pushing your status to a local Discord client—either on your gaming PC/Deck or on another always-on machine (desktop, Mac, or home server) where Discord is open.
 
-DO NOTE that if you do intend to run this on a steam deck itself, discord will have to be open in the background
-
-but what this script CAN do is run on as mentioned, a server, or another form of desktop computer (with discord open in the background on that device)
-
-here's a step by step explanation of what happens. Let's say I launch Deep Rock Galactic (rock & stone) on my Steam Deck. Here's what happens:
-
-1) Steam (on my Steam Deck) lets Steam HQ know that I'm running DRG.
-
-2) Steam HQ updates, so my Steam Friends can see that I'm playing DRG.
-
-3) Within a minute, steam-presence (running on my Mac) queries Steam HQ and sees that I'm playing DRG.
-
-4) steam-presence (still on my Mac) pushes the rich presence information to the Discord client (also running on my Mac).
-
-5) The Discord client will now display your current game on your profile, for your friends to see
-
-
-## Requirements
-
- - Python 3.8 or higher installed
- - pip installed
- - a verified steam account (requires your account to have spent 5 USD on games) 
- - your steam account must be online in order to detect your current game
- 
-## Installation
-
-clone the repo:
-
-```sh
-git clone https://github.com/JustTemmie/steam-presence
+```mermaid
+flowchart LR
+    A["🎮 Steam Deck / Gaming PC<br/>(Launches Game)"] --> B["☁️ Steam Web API"]
+    B -->|"Polled every 30s"| C["🐍 steam-presence<br/>(PC / Mac / Server / Deck)"]
+    C -->|"Local Discord RPC"| D["💬 Discord Client"]
+    D --> E["👀 Friends see your<br/>Rich Presence"]
 ```
 
-follow the **setup** guide
+> [!NOTE]
+> Discord RPC requires a running Discord desktop client on the **same machine** where `steam-presence` runs. If you run `steam-presence` directly on a Steam Deck, Discord must remain open in the background; alternatively, run both `steam-presence` and Discord on another computer while gaming on your Deck.
 
-and for linux users, run the [Installer](#automatic-installer)
+---
 
-for Nix/NixOS users, see the [Nix/NixOS](#nixnixos) section at the bottom.
+## 📋 Requirements
 
-## Setup
-### Minimal
-create a file named `config.json` in the same directory as main.py and fill in the required data:
+- **Python 3.8+** and `pip`
+- A **non-limited (verified) Steam account** (Steam requires at least $5 USD spent to generate a Web API key)
+- Your Steam profile's **Game Details** set to **Public** and your Steam status set to **Online**
+- **Discord desktop client** running on the host machine
+
+---
+
+## 🚀 Quick Start
+
+### 1. Clone the repository
+
+```sh
+git clone https://github.com/itachi1621/steam-presence.git
+cd steam-presence
+```
+
+### 2. Install dependencies
+
+```sh
+python3 -m pip install -r requirements.txt
+```
+
+> [!TIP]
+> Using a virtual environment (or running `./installer.sh` on Linux/macOS) is recommended to keep dependencies isolated and ensure `pypresence == 4.6` is installed.
+
+### 3. Create `config.json`
+
+Copy `exampleconfig.json` or create a minimal `config.json` next to `main.py`:
 
 ```json
 {
-    "STEAM_API_KEY": "STEAM_API_KEY",
-    "USER_IDS": "USER_ID"
+    "STEAM_API_KEY": "YOUR_STEAM_WEB_API_KEY",
+    "USER_IDS": "YOUR_STEAMID64"
 }
 ```
 
-instructions for the `STEAM_API_KEY` can be found [here](#steam-web-api)
-and the `USER_IDS` field can be found [here](#user-ids)
+- Get your `STEAM_API_KEY` → [Steam Web API Key](#steam-web-api-key)
+- Find your `USER_IDS` → [Steam User IDs](#steam-user-ids)
 
+### 4. Run it
 
-this will lead to some of the features not being able to work, but it does an alright job,
-the script will find:
- - Games running thru steam
- - Art of said games taken from the steam store
- - The rich presence will have the correct name for most games, whilst some nicher titles will be listed as "a game on steam"
- - Fetch rich presence information thru steam, for example in Hades you can be "Battling out of Elysium" or in BTD6 you can be "Browsing Menus"
+```sh
+python3 main.py
+```
 
+When everything is configured properly, you will see `everything is ready!` in the console.
 
-### Full Featureset
- if you want more of the features provided by this script, you may fill in whatever parts of this config file seem interesting to you.
- this will allow the script functionality such as:
- - [Customizing the default game name to display when the script can't find the correct name (I.E the correct discord ID)](#discord-application-id)
- - [Detection of non-steam games running thru steam (done thru scuffed webscraping)](#non-steam-games)
- - [Usually better art (thru steam-grid-DB)](#steam-grid-db-(sgdb))
- - [The detection of games running locally, such as minecraft (actually not scuffed)](#local-games)
- - [Overwriting it with whatever you want, even when not playing anything](#game-overwrite)
- - [A custom icon in the rich presence](custom-icon)
- - [Manually adding the correct names for any game you'd like](#custom-game-ids)
- - [Disabling fetching steam's rich presence](#fetch-steam-rich-presence)
- - [Enabling steam reviews](#fetch-steam-reviews)
- - [Add a button to the steam store page](#add-steam-store-button)
- - [Ability to blacklist games from showing up on discord rich presence](#blacklist) 
+> [!TIP]
+> Want it to start automatically on boot? Jump to [Run on Startup](#-run-on-startup) for the Linux/macOS installer, `systemd` service, `cron`, or NixOS flake instructions.
 
-you will still need to fill out the `STEAM_API_KEY` found [here](#steam-web-api) and the `USER_IDS` found [here](#user-ids)
+---
 
-this is what a full config file looks like; you only need to fill in the parts that you want to change for this default
+## ⚙️ Configuration
+
+On first run, `steam-presence` automatically creates a `data/` directory for cache and mapping files (`data/icons.txt`, `data/games.txt`, `data/customGameIDs.json`, and `data/meta.json`). Any changes made to `config.json` are picked up automatically—no restart required.
+
+### Full `config.json` Reference
+
+You only need to include keys you want to override from the defaults:
+
 ```json
 {
     "STEAM_API_KEY": "STEAM_API_KEY",
@@ -143,9 +171,10 @@ this is what a full config file looks like; you only need to fill in the parts t
     "FETCH_STEAM_RICH_PRESENCE": true,
     "FETCH_STEAM_REVIEWS": false,
     "ADD_STEAM_STORE_BUTTON": false,
+    "STEAM_STORE_REGION": "us",
 
     "WEB_SCRAPE": false,
-    
+
     "COVER_ART": {
         "STEAM_GRID_DB": {
             "ENABLED": false,
@@ -155,244 +184,181 @@ this is what a full config file looks like; you only need to fill in the parts t
     },
 
     "LOCAL_GAMES": {
-      "ENABLED": false,
-      "LOCAL_DISCORD_APPLICATION_ID": "1062648118375616594",
-      "GAMES": [
-          "processName1",
-          "processName2",
-          "processName3",
-          "so on"
-      ]
+        "ENABLED": false,
+        "LOCAL_DISCORD_APPLICATION_ID": "1062648118375616594",
+        "GAMES": [
+            "processName1",
+            "processName2"
+        ]
     },
 
     "GAME_OVERWRITE": {
         "ENABLED": false,
-        "NAME": "Breath of the wild, now on steam!",
+        "NAME": "Breath of the Wild, now on Steam!",
         "SECONDS_SINCE_START": 0
     },
 
     "CUSTOM_ICON": {
         "ENABLED": false,
-        "URL": "https://raw.githubusercontent.com/JustTemmie/steam-presence/main/readmeimages/defaulticon.png",
+        "URL": "https://raw.githubusercontent.com/itachi1621/steam-presence/main/readmeimages/defaulticon.png",
         "TEXT": "Steam Presence on Discord"
     },
 
     "BLACKLIST": [
-    	"game1",
-    	"game2",
-    	"game3"
+        "game1",
+        "game2"
     ],
 
     "WHITELIST": []
 }
 ```
-# Steam web API
-the `STEAM_API_KEY` in this case is regarding to the Steam web API.
 
-this you can obtain by registering here https://steamcommunity.com/dev/apikey while logged in
+### Quick Options Overview
 
-the `domain` asked for does not matter in the slightest, just write something like 127.0.0.1 or github.com 
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| [`STEAM_API_KEY`](#steam-web-api-key) | *Required* | Your Steam Web API key. |
+| [`USER_IDS`](#steam-user-ids) | *Required* | Single SteamID64, comma-separated string, or JSON array of IDs. |
+| [`DISCORD_APPLICATION_ID`](#discord-application-id) | `"869994714093465680"` | Fallback Discord App ID when a game isn't in Discord's catalog. |
+| [`FETCH_STEAM_RICH_PRESENCE`](#fetch-steam-rich-presence) | `true` | Fetch Steam's in-game enhanced rich presence text. |
+| [`FETCH_STEAM_REVIEWS`](#fetch-steam-reviews) | `false` | Display the game's Steam review rating & percentage. |
+| [`ADD_STEAM_STORE_BUTTON`](#steam-store-button--region) | `false` | Add a clickable Steam Store button with live price & discount. |
+| [`STEAM_STORE_REGION`](#steam-store-button--region) | `"us"` | Two-letter country/region code for store currency (e.g. `us`, `gb`, `eu`, `ca`). |
+| [`WEB_SCRAPE`](#non-steam-games-web-scraping) | `false` | Detect non-Steam games launched via Steam using `cookies.txt`. |
+| [`COVER_ART`](#cover-art) | SGDB `false`, Store `true` | Configure SteamGridDB artwork and Steam Store header fallback. |
+| [`LOCAL_GAMES`](#local-games) | `false` | Track local non-Steam processes (e.g. Minecraft, browsers). |
+| [`GAME_OVERWRITE`](#game-overwrite) | `false` | Manually force a custom game title & elapsed time. |
+| [`CUSTOM_ICON`](#custom-icon) | `false` | Show a small custom badge icon in the bottom-right corner. |
+| [`BLACKLIST` / `WHITELIST`](#blacklist--whitelist) | `[]` | Hide specific games or allow only specific games. |
 
-# User IDs
-the `USER_IDS` is the steam user id of the user you want to track.
+---
 
-**NOTE** this is not the same as the display URL of the user.
+### Steam Web API Key
 
-the easiest way i've found to get the ID is by throwing your url into the steamDB calculator https://steamdb.info/calculator/
+1. Log in and register a key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey).
+2. The **Domain Name** field does not matter—anything like `127.0.0.1` or `github.com` works fine.
+3. Paste the generated key into `STEAM_API_KEY`.
 
-and then taking the ID from that url
+### Steam User IDs
 
-![ExampleImage](readmeimages/steamDB.png)
+`USER_IDS` expects your **17-digit SteamID64** (not your vanity URL or display name).
 
-**NOTE 2** the script accepts multiple steam users if you format it as "userid1,userid2" or ["userid1", "userid2"]
+The quickest way to look it up is via [SteamDB Calculator](https://steamdb.info/calculator/)—paste your profile URL and copy the ID from the resulting page URL:
 
-# Discord Application ID
-the `DISCORD_APPLICATION_ID` is the discord application ID of the app you want to use.
+![Finding your SteamID64 with SteamDB](readmeimages/steamDB.png)
 
-please generate one here https://discordapp.com/developers/applications/ or use mine "869994714093465680"
+> [!TIP]
+> You can track **multiple Steam accounts** using either a comma-separated string (`"id1,id2"`) or a JSON array (`["id1", "id2"]`). Accounts are checked in order.
 
-the only thing you need to fill out on their site is the application name itself.
+### Discord Application ID
 
-for example i named mine "a game on steam" as shown in the screenshot above.
+Used as the fallback application when a game cannot be matched in Discord's detectable games catalog. With `pypresence 4.6`, this fork automatically overrides the displayed name with the actual game title, though you can still customize the fallback app:
 
-# Cover Art
-and then we have the `COVER_ART` section.
+- Use the built-in default `"869994714093465680"`, **or**
+- Create your own app at the [Discord Developer Portal](https://discord.com/developers/applications/) (only the application name needs to be set) and copy its Application ID.
 
-first is the STEAM_GRID_DB subsection
-## Steam Grid DB (SGDB)
+### Cover Art
 
-this will download an icon from steamGridDB and use it as the cover art for the discord presence.
+Cover art is resolved in this order:
+1. Local cache (`data/icons.txt`)
+2. **SteamGridDB** (if enabled)
+3. **Discord** official game icon (when a Discord App ID was matched)
+4. **Steam Store** header image fallback (if enabled)
 
-change the ENABLED field to true and fill in the api key to enable this.
+#### SteamGridDB (SGDB)
 
-you can get your API key here https://www.steamgriddb.com/profile/preferences/api
+1. Generate an API key at [steamgriddb.com/profile/preferences/api](https://www.steamgriddb.com/profile/preferences/api).
+2. Set `COVER_ART.STEAM_GRID_DB.ENABLED` to `true` and paste your key into `STEAM_GRID_API_KEY`.
 
-### icons.txt
-additionally, images from SGDB will be cached to a file named icons.txt, so if you don't like an icon it found you can open the file, find the game, and replace it with any image you want.
+#### Customizing Cached Icons (`data/icons.txt`)
 
-basic example:
-```
+Fetched SteamGridDB icons are cached in `data/icons.txt`. You can override any game's image or hover text manually using `game name=image_url||optional hover text`:
+
+```text
 hades=https://cdn2.steamgriddb.com/file/sgdb-cdn/icon/fe50ae64d08d4f8245aaabc55d1baf79/32/80x80.png||Art by DIGGRID on SteamGrid DB
 deep rock galactic=https://cdn2.steamgriddb.com/file/sgdb-cdn/icon/fb508ef074ee78a0e58c68be06d8a2eb/32/256x256.png||Art by darklinkpower on SteamGrid DB
-a short hike=https://cdn2.steamgriddb.com/file/sgdb-cdn/icon/6a30e32e56fce5cf381895dfe6ca7b6f.png||Art by Julia on SteamGrid DB
-risk of rain 2=https://cdn2.steamgriddb.com/file/sgdb-cdn/icon/c4492cbe90fbdbf88a5aec486aa81ed5/32/256x256.png||Art by darklinkpower on SteamGrid DB
-```
-name of game=link to image||optional text to appear when hovering over
-
-
-## Use Steam Store Fallback 
-this will only have an effect if 1) the script fails to fetch an icon from SGDB, or 2) SGDB is simply disabled
-
-what this does is navigate to the store page of your game, and copy the link directly from the header image there, this image will end up getting cropped so it's not ideal but it works fairly well, at least in my opinion.
-
-# Local Games
-this will make the script scan for games running locally
-
-## Local Discord App ID
-
-this is the application ID of the app you want to show up whenever you're playing a game that was detected locally. if you want to, this can be the same as the other default app ID
-
-please generate one here https://discordapp.com/developers/applications/ or use mine "1062648118375616594"
-
-the only thing you need to fill out on their site is the application name itself.
-
-for example i simply named mine "a game", rather generic but you can call it whatever
-
-## Games
-
-please fill in the games field according to the names of the tasks, these are not case sensitive
-
-example for unix users:
-
-```
-"GAMES": [
-    "minesweeper",
-    "firefox-bin"
-]
 ```
 
-whilst on windows you need to write something similar to this:
+#### Steam Store Fallback
 
-```
-"GAMES": [
-    "osu!.exe",
-    "firefox.exe"
-]
-```
+When `USE_STEAM_STORE_FALLBACK` is `true`, the script uses the game's Steam Store header image whenever no icon was found via SteamGridDB or Discord.
 
-to find the task names, you can check all your local apps by running `runningApps.py`
+### Local Games
 
-### games.txt
+Scan for locally running games or applications outside of Steam by setting `LOCAL_GAMES.ENABLED` to `true`.
 
-you may also set a proper display name inside games.txt
+- **`LOCAL_DISCORD_APPLICATION_ID`**: Fallback Discord App ID for local apps (default `"1062648118375616594"`, or create your own at the [Discord Developer Portal](https://discord.com/developers/applications/)).
+- **`GAMES`**: Case-insensitive process names to watch for:
+  - **Linux / macOS**: `["minesweeper", "firefox-bin"]`
+  - **Windows**: `["osu!.exe", "firefox.exe"]`
+- Run `python3 runningApps.py` to print all currently running process names on your system.
 
-example:
+#### Custom Display Names (`data/games.txt`)
 
-```
+Map raw process names to clean display names in `data/games.txt`:
+
+```text
 firefox-bin=Firefox Web Browser
 steam=Steam Store
 ```
 
-if you want to find out what's running locally, you can run the runningApps.py script, it will simply print out every single application it detects locally, ctrl + f is your best friend. This script is likely going to get improved in the future
+### Fetch Steam Rich Presence
 
+Enabled by default (`"FETCH_STEAM_RICH_PRESENCE": true`). Pulls Steam's "enhanced rich presence" text (e.g., current level, menu, or match status) from your Steam miniprofile for games that support it.
 
-# Fetch Steam Rich Presence
+### Fetch Steam Reviews
 
-![image](https://user-images.githubusercontent.com/47639983/237048939-d08c1b01-f85a-40d5-928e-df3e88116063.png)
+Set `"FETCH_STEAM_REVIEWS": true` to display the game's Steam review summary (e.g., `Overwhelmingly Positive - 97.45%`) in your Discord presence.
 
-the "enhanced rich presence" info here is talking about the "Browsing Menus" part 
+### Steam Store Button & Region
 
-some steam games have what steam calls "enhanced rich presence", it's pretty much the same rich presence system discord has, but on steam!
+Set `"ADD_STEAM_STORE_BUTTON": true` to attach a button linking directly to the game's Steam Store page, including its price (or `Free`) and active discount percentage.
 
-not a ton of games have this implementet, as i can speak from personal experience as a game dev, it's pretty hard and un-intuitive
+Set `"STEAM_STORE_REGION"` to any 2-letter Steam store country code (default `"us"`, e.g. `"gb"`, `"ca"`, `"de"`, `"jp"`, `"au"`) to localize the displayed currency and price.
 
-fetching this "enhanced rich presence" is enabled by default
+### Non-Steam Games (Web Scraping)
 
-but it can be disabled if you like by adding `"FETCH_STEAM_RICH_PRESENCE": false,` to the config file
+> [!WARNING]
+> Steam's Web API does not expose non-Steam games. Enabling `WEB_SCRAPE` works around this by scraping your Steam profile page using exported session cookies, which typically expire after **~1 week** and must be refreshed periodically.
 
-# Fetch Steam Reviews
+1. Install the [cookies.txt Firefox add-on](https://addons.mozilla.org/en-US/firefox/addon/cookies-txt/).
+2. Visit your Steam profile while logged in, export the cookies as `cookies.txt`, and place it in the same directory as `main.py`.
+3. Set `"WEB_SCRAPE": true` in `config.json`.
 
-the script can also fetch the reviews of any steam game - it's very epic
+> [!NOTE]
+> If you monitor multiple Steam accounts, web scraping can detect non-Steam games for any listed user who is friends with the cookie's account.
 
-if you'd like to enable this, add `"FETCH_STEAM_REVIEWS": true,` to the config file
+### Game Overwrite
 
-# Add Steam Store Button 
+Force a specific game name to appear on your Discord profile even when nothing is running:
 
-if you want, you can add a button to the steam page, price included (USD)
-
-add `"ADD_STEAM_STORE_BUTTON": true,` to the config file to enable this
-
-# Non Steam Games
-
-okay i'll be frank, this functionality is VERY scuffed, but - it does work.
-
-so for a bit of background to why this was thrown together in such a scuffed manner, the main reason being that Steam's actual API does not report non steam games in ANY capacity.
-
-so the best solution i could come up with to solve this; web scraping - loading a website in the background, reading the data off it, and closing it - redoing this every 20 seconds.
-
-performance wise it's actually fine, being reasonably light weight and on anything reasonably modern this should be fine.
-
-to do this, download your cookies for steam these are needed because the script needs to login as you in order to see what games you're playing (yes it's scuffed).
-
-from my own experience steam's cookies tend to stay valid for about a week, meaning you have to redo this step EVERY week.
-
-download this addon for firefox, i couldn't find any extensions for chrome that i'm certain aren't viruses (sorry, just go download firefox for this).
-
-https://addons.mozilla.org/en-US/firefox/addon/cookies-txt/
-
-navigate to your profile on steam, and download the steam cookie file, naming it "cookies.txt" and save it in the same folder as main.py
-
-then change WEB_SCRAPE in the config file to true
-
-**Note**: due to the names of non steam games being set by yourself, steam grid DB might have problems finding icons for the game, but if it's in their database, this script will fetch it
-
-**Note 2**: if you're using multiple steam users, steam presence will be able to fetch every user who is a friend of the cookie's user via this
-
-# Game Overwrite
-
-if you want to display soemthing else, you can use the `GAME_OVERWRITE` section.
-
-set enabled to true and fill in the name of whatever you want to display.
-
-this will still try to grab an icon from steamGridDB, but if it can't find one you can try giving the game an icon yourself, [see icons.txt](#iconstxt).
-
-this field can be *anything* if you want to be seen playing "eirasdtloawbd", or "Hollow knight: Silksong" you can do so.
-
-(note to self, remove the silksong joke when the game actually releases) 
-
-## Seconds Since Start 
-
-this should be set to 0 most of the time
-
-but if you want to display that you've been playing since 2 hours ago, you can set this 7200 (3600 seconds in an hour * 2 hours)
-
-this sadly won't help you break Discord's cap of 24 hours on rich presences
-
-if you set the game to start in -3600 seconds (or 1 hour) it just display 0:00:00
-
-# Custom Icon
-
-this is a small icon that appears in the bottom right, enable it or disable it.
-
-set the URL for an image you'd like to use, and some text to appear when anyone hovers over the icon.
-
-# Custom Game IDs
-
-if you wish to, you can create a file named "customGameIDs.json", this file will allow the script to properly display the game name for everything the script can't find on it's own.
-
-you need to create a game thru discord's dashboard https://discord.com/developers/applications/ the only thing you need so set is the application name, everything else is irrelevant.
-
-then pair this up with the game's name, be careful with the end of line commas.
-
-note, you will have to make an application thru discord for every single game you add here.
-
-this is compatible with games both fetched thru steam and detected running locally.
-
-![image](https://user-images.githubusercontent.com/47639983/213175355-a082bfc3-3083-4e76-9747-d2cda4f18790.png)
-
-template:
-
+```json
+"GAME_OVERWRITE": {
+    "ENABLED": true,
+    "NAME": "Hollow Knight: Silksong",
+    "SECONDS_SINCE_START": 0
+}
 ```
+
+- `SECONDS_SINCE_START`: Offset elapsed time in seconds (e.g. `7200` to show 2 hours played; capped at 24 hours by Discord).
+
+### Custom Icon
+
+Adds a small badge image to the bottom-right corner of the Rich Presence cover art:
+
+```json
+"CUSTOM_ICON": {
+    "ENABLED": true,
+    "URL": "https://raw.githubusercontent.com/itachi1621/steam-presence/main/readmeimages/defaulticon.png",
+    "TEXT": "Steam Presence on Discord"
+}
+```
+
+### Custom Game IDs (`data/customGameIDs.json`)
+
+Manually map any game (Steam or local) to a specific Discord Application ID by editing `data/customGameIDs.json` (checked first before Discord's catalog, and automatically reloaded on save):
+
+```json
 {
     "Firefox": 1065236154477203456,
     "Godot Engine": 1065241036932268073,
@@ -400,114 +366,105 @@ template:
 }
 ```
 
-# Blacklist
+Create applications for any custom titles in the [Discord Developer Portal](https://discord.com/developers/applications/)—only the application name is required.
 
-Here you can add games that are not supposed to show up in Discord's rich presence. please fill in the games field according to the full name of the games, these are not case sensitive.
+![Discord Developer Portal Application ID](https://user-images.githubusercontent.com/47639983/213175355-a082bfc3-3083-4e76-9747-d2cda4f18790.png)
 
-Example:
-```
-"BLACKLIST" : [
+### Blacklist & Whitelist
+
+Both lists are **case-insensitive** and match the full game name:
+
+- **`BLACKLIST`**: Games listed here will never trigger Discord Rich Presence.
+- **`WHITELIST`**: When non-empty, **only** games listed here will trigger Discord Rich Presence. Leave as `[]` to allow all games.
+
+```json
+"BLACKLIST": [
     "Hades",
-    "Deep Rock Galactic",
-    "Risk of Rain 2"
-]
+    "Deep Rock Galactic"
+],
+"WHITELIST": []
 ```
 
-# Whitelist
+---
 
-Here you can add games that should only show up in Discord's rich presence, all games not included here will not create a rich presence object. Leave empty to have no whitelist. Please fill in the games field according to the full name of the games, these are not case sensitive.
+## 🔄 Run on Startup
 
-Example:
-```
-"WHITELIST" : [
-    "Hades",
-    "Deep Rock Galactic",
-    "Risk of Rain 2"
-]
-```
+### Automatic Installer (Linux & macOS)
 
-# Python
-only tested on python3.8 and higher.
+Make sure `config.json` exists in the repo folder, then run:
 
-run `python3 -m pip install -r requirements.txt` to install all the dependencies
-
-then run `python3 main.py`
-
-(these should hopefully be platform independent, if they're not please open an issue or pull request)
-
-# Run On Startup
-this script doesn't have any inherent way to run when your device starts up.
-
-if you're running either Windows or MacOS i cannot really give you any help with this.
-
-(if you do know a way to run this on startup on any of the mentioned systems, *please* create a pull request with an updated readme)
-
-# Installation to Automatically Start on Bootupt
-
-## Automatic Installer
-
-Steam presence currently only supports automatically starting up on `Linux` and `MacOS`, if you know how to make it start on boot within windows, please make a PR, thanks! 
-
-to install steam presence, simply run the `installer.sh` file
-
-to do this, open konsole or another terminal and run this command:
-
-```
+```sh
 ./installer.sh
 ```
 
-## Manual Installation
+This creates a Python virtual environment, installs dependencies from `requirements.txt`, and configures auto-start (`systemd --user` on Linux or `launchd` on macOS).
 
-The file `steam-presence.service` has more information and instructions on how to install it on linux.
+To remove the background service and virtual environment later:
 
-## Linux (not using Systemd)
-
-for those of you not running systemd, you might have cron installed!
-
-if you have cron setup, you can also install the `screen` application, and then create a file named `startup.sh` and paste in the code below, changing the path so it finds steam presence's main.py file.
-
-```
-screen -dmS steamPresence bash -c 'python3 /home/USER/steam-presence/main.py'
+```sh
+./uninstall.sh
 ```
 
-make this script executable using `chmod +x startup.sh`
+### Manual `systemd` Service (Linux / Steam Deck)
 
-then run `crontab -e` and add `@reboot  /home/USER/startup.sh` to the end of the crontab file.
+See the step-by-step instructions inside [`steam-presence.service`](steam-presence.service). It includes automatic crash recovery (`Restart=on-failure`, `RestartSec=10`) and works in Steam Deck Gaming Mode as long as Discord is running in the background.
 
-if you've done these steps the script should launch itself after your computer turns on.
+### Linux Without `systemd` (`cron` + `screen`)
 
-## Nix/NixOS
+1. Create a `startup.sh` script (update `/home/USER/steam-presence` to match your path):
+   ```sh
+   #!/bin/bash
+   screen -dmS steamPresence bash -c 'python3 /home/USER/steam-presence/main.py'
+   ```
+2. Make it executable:
+   ```sh
+   chmod +x startup.sh
+   ```
+3. Add it to your crontab (`crontab -e`):
+   ```cron
+   @reboot /home/USER/startup.sh
+   ```
 
-If you use Nix flakes, this repository provides a package and a NixOS module.
+### Nix / NixOS
 
-- Use the flake:
-  ```nix
-  {
-    inputs = {
-      steam-presence = {
-        url = "github:JustTemmie/steam-presence";
-        inputs.nixpkgs.follows = "nixpkgs";
-      };
-    };
-  }
-  ```
+If you use Nix flakes, this repository provides a package and a NixOS user service module.
 
-- Enable the NixOS user service module:
-  ```nix
-  {
-    imports = [inputs.steam-presence.nixosModules.steam-presence];
+1. Add the flake input:
+   ```nix
+   {
+     inputs = {
+       steam-presence = {
+         url = "github:itachi1621/steam-presence";
+         inputs.nixpkgs.follows = "nixpkgs";
+       };
+     };
+   }
+   ```
 
-    programs.steam = {
-      # ...
-      presence = {
-        enable = true;
-        # Either set the key directly (not recommended) or via file/secret
-        # steamApiKey = "YOUR_STEAM_WEB_API_KEY";
-        steamApiKeyFile = "/run/secrets/steam_api_key"; # e.g. from agenix/sops
-        userIds = [ "YOUR_STEAMID" ];
-        # Other optional settings
-      };
-    };
-  }
-  ```
-  All configuration options are in [steam-presence.nix](nix/nixos-modules/steam-presence.nix)
+2. Enable the NixOS module:
+   ```nix
+   {
+     imports = [ inputs.steam-presence.nixosModules.steam-presence ];
+
+     programs.steam = {
+       presence = {
+         enable = true;
+         # Either set the key directly (not recommended) or via file/secret
+         # steamApiKey = "YOUR_STEAM_WEB_API_KEY";
+         steamApiKeyFile = "/run/secrets/steam_api_key"; # e.g. from agenix/sops
+         userIds = [ "YOUR_STEAMID64" ];
+       };
+     };
+   }
+   ```
+
+All available NixOS options are documented in [`nix/nixos-modules/steam-presence.nix`](nix/nixos-modules/steam-presence.nix).
+
+---
+
+## 🤝 Credits & License
+
+- **Original Project**: Created by [JustTemmie](https://github.com/JustTemmie/steam-presence) and [contributors](https://github.com/JustTemmie/steam-presence/graphs/contributors).
+- **This Fork**: Maintained by [itachi1621](https://github.com/itachi1621/steam-presence).
+- **Issues & Contributions**: Found a bug or have a suggestion for this fork? Feel free to [open an issue](https://github.com/itachi1621/steam-presence/issues) or submit a pull request!
+- **License**: Released under the [MIT License](LICENSE).

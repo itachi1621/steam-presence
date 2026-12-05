@@ -1145,11 +1145,14 @@ def verifyProjectVersion():
 
 
 def checkForUpdate():
-    URL = "https://api.github.com/repos/JustTemmie/steam-presence/releases/latest"
+    URL = "https://api.github.com/repos/itachi1621/steam-presence/releases/latest"
     r = makeWebRequest(URL)
     if r == "error":
         return
 
+    if r.status_code == 404:
+        # No GitHub releases published on the fork yet
+        return
     if r.status_code != 200:
         error(f"status code {r.status_code} received when trying to find latest version of steam presence, ignoring")
         return
@@ -1159,7 +1162,6 @@ def checkForUpdate():
         return
 
     newestVersion = data["tag_name"]
-
     parsableCurrentVersion = currentVersion.replace("v", "").split(".")
     parsableNewestVersion = newestVersion.replace("v", "").split(".")
 
@@ -1171,15 +1173,13 @@ def checkForUpdate():
         if int(new) > int(old):
             print("----------------------------------------------------------")
             print("there's a newer update available!")
-            print(f"if you wish to update from `{currentVersion}` to `{newestVersion}` simply run `git pull` from the terminal/cmd in the same folder as main.py")
-            print(f"commits made in this time frame: https://github.com/JustTemmie/steam-presence/compare/{currentVersion}...{newestVersion}")
+            print(f"update from `{currentVersion}` to `{newestVersion}` by running `git pull` in the repo folder")
+            print(f"commits: https://github.com/itachi1621/steam-presence/compare/{currentVersion}...{newestVersion}")
             print("----------------------------------------------------------")
-            if int(parsableNewestVersion[0]) == 2:
-                print("DO NOTE, UPDATING TO VERSION 2 OF STEAM PRESENCE WILL REQUIRE YOU TO COMPLETELY REDO YOUR CONFIG FILE")
-                print("----------------------------------------------------------")
             return
         if int(old) > int(new):
             return
+
 
 
 def closeRPC():

@@ -33,34 +33,39 @@
 # PART 2: Get and configure steam-presence
 # * Launch the Konsole app to get a terminal.
 # * You'll be in your home directory.  Clone steam-presence from GitHub:
-#   > git clone https://github.com/JustTemmie/steam-presence.git
-# * Go into the recently downloaded directory
+#   > git clone https://github.com/itachi1621/steam-presence.git
+# * Go into the recently downloaded directory:
 #   > cd steam-presence
-# * Turn this Git clone into a Python venv:
-#   > python3.10 -m venv .
-# * Update the venv and install steam-presence required software
-#   > ./bin/python -m pip install --upgrade pip wheel
-#   > ./bin/python -m pip install -r requirements.txt
+# * Create a Python virtual environment in the `venv` directory:
+#   > python3 -m venv venv
+# * Update the venv and install steam-presence's required packages:
+#   > ./venv/bin/python -m pip install --upgrade pip wheel
+#   > ./venv/bin/python -m pip install -r requirements.txt
 # * Copy exampleconfig.json to config.json and edit it, as per the README.
-# * Run steam-presence.
-#   > ./bin/python ./main.py
+# * Run steam-presence:
+#   > ./venv/bin/python ./main.py
 #   If everything is configured correctly, you should eventually be told
-#   "Everything is ready".
+#   "everything is ready!".
 #   Press Control-C to exit steam-presence.
 #
 # PART 3: Enable auto-start
-# * In the Konsole (the terminal), copy this file to the place where Systemd
-#   looks for service files:
+# (Tip: `./installer.sh` automates Parts 2 & 3, including setting up the venv
+#  and generating the service file for your install directory automatically.)
+# * In the Konsole (the terminal), create the Systemd user directory if needed
+#   and copy this file where Systemd looks for user service files:
+#   > mkdir -p ~/.config/systemd/user
 #   > cp steam-presence.service ~/.config/systemd/user/steam-presence.service
-# * Reload Systemd, so that is becomes aware of steam-presence:
+#   (If you installed steam-presence somewhere other than `/home/deck/steam-presence`,
+#    edit the paths in `~/.config/systemd/user/steam-presence.service`.)
+# * Reload Systemd, so that it becomes aware of steam-presence:
 #   > systemctl --user daemon-reload
 # * Enable steam-presence, so that it will start automatically when the Steam
 #   Deck is restarted, the --now argument makes it also start now:
-#   > systemctl --user enable --now steam-presence
+#   > systemctl --user enable --now steam-presence.service
 # * Check on the status of steam-presence, to see if it started OK:
 #   > systemctl --user status steam-presence
 #   Systemd should tell you that steam-presence is running, and at the end
-#   of the output, you should see the "everything is ready" message.
+#   of the output, you should see the "everything is ready!" message.
 #   If the text goes off the right side of the screen, make the Konsole window
 #   larger and run the command again.
 #
@@ -100,38 +105,36 @@
 [Unit]
 # This is just basic information about what steam-presence is.
 Description=Discord rich presence from Steam on Linux
-Documentation=https://github.com/JustTemmie/steam-presence
+Documentation=https://github.com/itachi1621/steam-presence
+# Wait until the user's graphical session is ready before starting.
+After=graphical-session.target
 
 [Service]
-# CHANGEME: This is the full command that is run to launch steam-presence.
-# If you installed steam-presence somewhere else, then you need to change this.
-
-#If discord dropped the connection or this gets terminated restart
-Restart=always
-RestartSec=15
-
-ExecStart=/home/deck/steam-presence/bin/python -u /home/deck/steam-presence/main.py
-
 # This tells Systemd that steam-presence is a simple service:
 # When launched, the Python process stays running until the service exits.
 Type=simple
 
+# CHANGEME: The install directory and full command used to launch steam-presence.
+# If you installed steam-presence somewhere other than `/home/deck/steam-presence`,
+# update these paths below (or run `./installer.sh` to generate this file automatically).
+WorkingDirectory=/home/deck/steam-presence
+ExecStart=/home/deck/steam-presence/venv/bin/python -u /home/deck/steam-presence/main.py
+
 # This tells the OS to treat steam-presence as a lowest-priority program.
 Nice=19
 
-# When steam-presence is told to exit, it throws a KeyboardInterrupt Python
-# exception.  This tells Systemd that it's OK, and that should count as a
-# normal program exit.
-SuccessExitStatus=130
-
-# This locks down what steam-presence is able to do.  It is not able to
-# get any more privileges than it already has, and almost the entire
-# filesystem is made read-only to it.  The only thing made read/write is
-# the directory where steam-presence lives.  That is so the icons.txt file
-# can be updated with new game icons (only when you use SteamGridDB).
+# Prevent steam-presence from gaining any additional privileges.
 NoNewPrivileges=true
-ProtectSystem=strict
-ReadWritePaths=/home/deck/steam-presence
+
+# When steam-presence is told to exit cleanly, Python exits with 130 (SIGINT /
+# KeyboardInterrupt) or 143 (SIGTERM).  This tells Systemd to treat both as
+# normal, expected exits rather than failures.
+SuccessExitStatus=130 143
+
+# If steam-presence crashes or exits unexpectedly (e.g. if Discord drops the
+# connection), automatically restart it after 10 seconds.
+Restart=on-failure
+RestartSec=10
 
 # This section is used when you run `systemctl --user enable steam-presence`.
 [Install]
