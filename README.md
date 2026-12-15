@@ -1,3 +1,7 @@
+> [!IMPORTANT]
+> **This project has moved and rebranded to [itachi1621/omni-presence](https://github.com/itachi1621/omni-presence)!**
+> All future updates, releases, and Docker images (`ghcr.io/itachi1621/omni-presence`) are published there.
+
 <div align="center">
 
 ![Steam Presence Banner](readmeimages/banner.png)
